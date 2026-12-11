@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
+import { trackPixel } from "@/lib/meta-pixel";
 import { saveLastOrder } from "@/lib/order-session";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validation/checkout";
 import { calculateShippingFee, PICKUP_ADDRESS, type DeliveryMethod } from "@/lib/utils/shipping";
@@ -95,6 +96,22 @@ export function CheckoutForm({
         itemCount: pending.itemCount,
         isLive: pending.razorpay.isLive,
       });
+      // Only real (Live Mode) payments count as Purchases in Meta, so test
+      // orders don't confuse the ad optimisation. Order number = event ID,
+      // so Meta never counts the same order twice.
+      if (pending.razorpay.isLive) {
+        trackPixel(
+          "Purchase",
+          {
+            content_ids: items.map((item) => item.productCode),
+            content_type: "product",
+            num_items: pending.itemCount,
+            value: result.total,
+            currency: "INR",
+          },
+          `order-${result.orderNumber}`
+        );
+      }
       clearCart();
       router.push(`/checkout/confirmation/${result.orderNumber}`);
     } catch {

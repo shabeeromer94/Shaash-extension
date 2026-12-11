@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/lib/cart-context";
+import { trackPixel } from "@/lib/meta-pixel";
 
 interface AddToCartButtonProps {
   productCode: string;
@@ -31,14 +32,25 @@ export function AddToCartButton({ productCode, name, image, price, maxQuantity, 
 
   const cartItem = { productCode, name, price, image, maxQuantity, variantId, variantLabel };
 
+  const trackAddToCart = () =>
+    trackPixel("AddToCart", {
+      content_ids: [productCode],
+      content_name: variantLabel ? `${name} (${variantLabel})` : name,
+      content_type: "product",
+      value: price * quantity,
+      currency: "INR",
+    });
+
   const handleAdd = () => {
     addItem(cartItem, quantity);
+    trackAddToCart();
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1500);
   };
 
   const handleBuyNow = () => {
     addItem(cartItem, quantity);
+    trackAddToCart();
     router.push("/checkout");
   };
 

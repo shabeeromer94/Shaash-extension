@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfo } from "@/components/product/ProductInfo";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
+import { TrackViewContent } from "@/components/analytics/TrackViewContent";
 import { formatINR } from "@/lib/utils/format";
 import { isPurchasable } from "@/lib/utils/stock";
 
@@ -72,6 +73,7 @@ export default async function ProductDetailPage({
 
   return (
     <div className="py-10 sm:py-14">
+      <TrackViewContent code={product.code} name={product.name} price={product.price_inr} />
       <Container>
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <ProductGallery images={product.images ?? []} productName={product.name} />

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trackPixel } from "@/lib/meta-pixel";
 import { useCart } from "@/lib/cart-context";
 import type { DeliveryMethod } from "@/lib/utils/shipping";
 import { Container } from "@/components/ui/Container";
@@ -10,7 +11,21 @@ import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 
 export function CheckoutPageContent({ isLiveMode = false }: { isLiveMode?: boolean }) {
-  const { items } = useCart();
+  const { items, subtotal, totalItems } = useCart();
+  const checkoutTracked = useRef(false);
+
+  // Fire InitiateCheckout once per visit to this page, as soon as the cart has loaded.
+  useEffect(() => {
+    if (checkoutTracked.current || items.length === 0) return;
+    checkoutTracked.current = true;
+    trackPixel("InitiateCheckout", {
+      content_ids: items.map((item) => item.productCode),
+      content_type: "product",
+      num_items: totalItems,
+      value: subtotal,
+      currency: "INR",
+    });
+  }, [items, subtotal, totalItems]);
   // Lifted out of CheckoutForm so OrderSummary (a sibling column) can show a
   // live shipping estimate that matches what the form is about to submit.
   const [summary, setSummary] = useState<{ deliveryMethod: DeliveryMethod; shippingFee: number }>({
