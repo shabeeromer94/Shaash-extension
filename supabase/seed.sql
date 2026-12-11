@@ -193,6 +193,26 @@ insert into products (
    '230 Natural Wavy Dark Brown Hair Extension | SHAASH Beauty Store',
    'Shop the 230 Natural Wavy Dark Brown (Shade #4) layered hair extension — 22 inch wavy texture in a rich dark brown.'),
 
+  -- 235: sold as a pack of 3 (₹200 per piece = ₹600 per pack). Stock
+  -- starts at 0 — set the real count from /admin.
+  ('235', 'Straight Patch, Pack of 3',
+   'A pack of 3 straight clip-in patches in premium synthetic fibre — each a 4 inch wide, 2-clip weft that is lightweight and easy to wear all day. 23 inch length that can be trimmed to suit your look, for instant length and fullness exactly where you need it.',
+   600.00, '23 inch (customisable)', 23.0, 'Straight', 'Shade #2',
+   (select id from categories where slug = 'hair-extensions'), 0, false,
+   array['new'],
+   'Straight Patch, Pack of 3 | SHAASH Beauty Store',
+   'Shop the Straight Patch pack of 3 — 23 inch customisable straight clip-in patches with 2-clip wefts.'),
+
+  -- U Pins: sold by the box, priced per size via product_variants below
+  -- (row price = cheapest size, for the "From ₹..." display).
+  ('311', 'U Pins',
+   'A box of black wavy U pins that grip firmly and stay hidden — perfect for securing buns, braids, updos and bridal hairstyles. Available in 3 sizes: Small, Medium and Big.',
+   250.00, null, null, null, 'Black',
+   (select id from categories where slug = 'hair-accessories'), 0, false,
+   array['accessory'],
+   'U Pins | SHAASH Beauty Store',
+   'Shop black wavy U pins in 4 sizes — secure buns, braids and bridal updos with a firm, hidden hold.'),
+
   -- New Hair Accessories category products. Price/stock are placeholders
   -- (0) and is_hidden is true on purpose — the owner is filling in real
   -- price, size variants, and stock directly in Supabase; flip is_hidden to
@@ -293,6 +313,25 @@ update products set accessory_group = 'Thread' where code in ('303', '308');
 delete from product_images where product_id = (select id from products where code = '309');
 delete from products where code = '309';
 update products set accessory_group = 'Hair Donuts' where code in ('301', '310');
+
+-- 235 and 311 (U Pins) were first seeded hidden at a ₹0 placeholder price;
+-- the insert above skips existing codes, so apply the real prices/text and
+-- publish them here. Only touches rows still at ₹0, so it never overwrites
+-- a price changed later in Supabase. Safe to re-run.
+update products set price_inr = 600.00, is_hidden = false
+where code = '235' and price_inr = 0;
+
+update products set
+  price_inr = 250.00,
+  is_hidden = false,
+  description = 'A box of black wavy U pins that grip firmly and stay hidden — perfect for securing buns, braids, updos and bridal hairstyles. Available in 3 sizes: Small, Medium and Big.'
+where code = '311' and price_inr = 0;
+
+-- U Pins were first seeded with 4 cm-labelled sizes; only Small/Medium/Big
+-- are sold. Remove the old ones. Safe to re-run.
+delete from product_variants
+where product_id = (select id from products where code = '311')
+  and label not in ('Small', 'Medium', 'Big');
 
 -- Correction: 301, 302, and 303 already existed before this round of
 -- renames/splits (Hair Donut Bun Maker -> Synthetic Hair Donut, generic
@@ -552,6 +591,9 @@ join (values
   ('229', '/images/products/Hair Extensions/229/img-2.jpg', 'Natural Curly Highlights Hair Extension, Layered — detail view', 1, false),
   ('230', '/images/products/Hair Extensions/230/img-1.jpg', 'Natural Wavy Dark Brown Hair Extension, Layered — main view', 0, true),
   ('230', '/images/products/Hair Extensions/230/img-2.jpg', 'Natural Wavy Dark Brown Hair Extension, Layered — detail view', 1, false),
+  ('235', '/images/products/Hair Extensions/235/img-1.jpg', 'Straight Patch, Pack of 3 — front and back view', 0, true),
+  ('235', '/images/products/Hair Extensions/235/img-2.jpg', 'Straight Patch, Pack of 3 — clip details', 1, false),
+  ('311', '/images/products/Hair Accessories/U pins/img-1.png', 'U Pins — size guide', 0, true),
   ('301', '/images/products/Hair Accessories/Hair Donut Synthetic/img-1.PNG', 'Synthetic Hair Donut — main view', 0, true),
   ('310', '/images/products/Hair Accessories/Hair Donut Sponge/img-1.PNG', 'Sponge Hair Donut — main view', 0, true),
   ('310', '/images/products/Hair Accessories/Hair Donut Sponge/img-2.PNG', 'Sponge Hair Donut — size variant', 1, false),
@@ -578,7 +620,10 @@ from products p
 join (values
   ('310', 'Small', 40.00, 0, 0),
   ('310', 'Medium', 55.00, 0, 1),
-  ('310', 'Big', 75.00, 0, 2)
+  ('310', 'Big', 75.00, 0, 2),
+  ('311', 'Small', 250.00, 0, 0),
+  ('311', 'Medium', 275.00, 0, 1),
+  ('311', 'Big', 300.00, 0, 2)
 ) as v(code, label, price_inr, stock_quantity, sort_order) on v.code = p.code
 where not exists (
   select 1 from product_variants pv where pv.product_id = p.id and pv.label = v.label
